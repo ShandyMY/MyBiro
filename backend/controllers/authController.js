@@ -5,7 +5,11 @@ import jwt from "jsonwebtoken";
 export const register = async (req, res) => {
     try {
         // 1. Ambil properti 'role' yang dikirim dari form frontend
-        const { fullname, email, password, role } = req.body; 
+        const { fullname, email, password, role } = req.body;
+
+        // PERBAIKAN: Batasi role yang boleh didaftarkan hanya customer/lawyer
+        const allowedRoles = ["customer", "lawyer"];
+        const finalRole = allowedRoles.includes(role) ? role : "customer";
 
         const [existing] = await pool.query(
             "SELECT id FROM users WHERE email = ?",
@@ -21,15 +25,11 @@ export const register = async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // 2. Tentukan fallback nilai default jika seandainya 'role' kosong
-        const finalRole = role || "customer";
-
-        // 3. Masukkan variabel finalRole ke dalam parameter query MySQL
         await pool.query(
             `INSERT INTO users
             (fullname, email, password, role)
             VALUES (?, ?, ?, ?)`,
-            [fullname, email, hashedPassword, finalRole] // <--- Diperbarui
+            [fullname, email, hashedPassword, finalRole]
         );
 
         res.json({
@@ -48,8 +48,16 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
     try {
+        const { email, password, role } = req.body;
 
-        const { email, password } = req.body;
+        // PERBAIKAN KRITIS #1: Wajibkan role dikirim dan valid
+        const allowedRoles = ["customer", "lawyer"];
+        if (!allowedRoles.includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: "Portal login tidak valid"
+            });
+        }
 
         const [rows] = await pool.query(
             "SELECT * FROM users WHERE email = ?",
@@ -77,6 +85,20 @@ export const login = async (req, res) => {
             });
         }
 
+        // PERBAIKAN KRITIS #2: Tolak login jika role akun di DB
+        // tidak sama dengan portal (role) yang dipilih di frontend.
+        // Inilah inti bug: sebelumnya baris ini tidak ada sama sekali,
+        // sehingga akun lawyer bisa login lewat form customer dan sebaliknya.
+        if (user.role !== role) {
+            return res.status(403).json({
+                success: false,
+                message:
+                    role === "lawyer"
+                        ? "Akun ini bukan akun Lawyer. Silakan login melalui Portal Klien (Customer)."
+                        : "Akun ini bukan akun Customer. Silakan login melalui Portal Advokat (Lawyer)."
+            });
+        }
+
         const token = jwt.sign(
             {
                 id: user.id,
@@ -100,13 +122,10 @@ export const login = async (req, res) => {
         });
 
     } catch (error) {
-
         console.error(error);
-
         res.status(500).json({
             success: false,
             message: "Server Error"
         });
-
     }
 };

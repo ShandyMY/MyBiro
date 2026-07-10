@@ -27,27 +27,24 @@ export default function LoginSelection({ onLogin }) {
       const response = await api.post("/auth/login", {
         email: loginData.email,
         password: loginData.password,
-        role: role, 
+        role: role,
       });
 
       const { token, user } = response.data;
 
-      // PERBAIKAN KRITIS: Pastikan properti role di dalam objek user terisi sesuai portal yang dipilih
-      const interceptUser = {
-        ...user,
-        role: user.role || role // Jika backend tidak mengirim role, pakai state 'role' dari tombol portal
-      };
-
+      // Tidak perlu lagi memaksa role dari state tombol,
+      // karena backend sekarang menjamin user.role sudah sesuai
+      // dengan portal yang dipilih (login ditolak kalau tidak cocok).
       localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(interceptUser));
+      localStorage.setItem("user", JSON.stringify(user));
 
-      onLogin(interceptUser);
+      onLogin(user);
     } catch (error) {
       alert(error?.response?.data?.message || "Login gagal");
     } finally {
       setLoading(false);
     }
-  };
+};
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
