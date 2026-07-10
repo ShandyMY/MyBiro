@@ -62,7 +62,7 @@ function ConsultantSummary({ lawyer, compact = false }) {
       {compact ? (
         <div className="booking-lawyer__price">
           <span>Total Biaya</span>
-          <strong>Rp {lawyer?.price?.toLocaleString('id-ID') || '250.000'}</strong>
+          <strong>Rp {Number(lawyer?.price)?.toLocaleString('id-ID') || '250.000'}</strong>
         </div>
       ) : (
         <span className="pro-badge">PRO</span>
@@ -148,7 +148,7 @@ function BookingStep({ onNavigate, dynamicDates, selectedDate, setSelectedDate, 
           </div>
           <div className="summary-total">
             <span>Biaya Konsultasi</span>
-            <strong>Rp {selectedLawyer?.price?.toLocaleString('id-ID') || '250.000'}</strong>
+            <strong>Rp {Number(selectedLawyer?.price)?.toLocaleString('id-ID') || '250.000'}</strong>
           </div>
           <div className="summary-security">
             <ShieldCheck size={18} />
@@ -275,7 +275,7 @@ function PaymentStep({ onNavigate, selectedDate, selectedTime, dynamicDates, sel
         disabled={isSubmitting}
       >
         {isSubmitting ? 'Memproses Order...' : 'Bayar Sekarang'}
-        <span>Rp {selectedLawyer?.price?.toLocaleString('id-ID') || '250.000'}</span>
+        <span>Rp {Number(selectedLawyer?.price)?.toLocaleString('id-ID') || '250.000'}</span>
       </button>
 
       <footer className="checkout-footer">

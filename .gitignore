@@ -1,0 +1,46 @@
+# Dependency directories
+/node_modules
+
+# Build output
+/dist
+/build
+/.vite
+
+# Local environment files
+.env
+.env.*
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.log
+
+# Editor directories and files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# ESLint cache
+.eslintcache
+
+# Temporary files
+*.swp
+*.swo
+*~
+
+# Optional npm cache folder
+.npm
+
+# Coverage output
+/coverage
+
+# Vite local cache
+/node_modules/.vite
+
+# Yarn PnP
+.pnp.cjs
+.pnp.js

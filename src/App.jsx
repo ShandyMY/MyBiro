@@ -20,6 +20,7 @@ export default function App() {
   const role = user?.role;
   const [page, setPage] = useState('dashboard');
   const [selectedCaseId, setSelectedCaseId] = useState(null); 
+  const [selectedLawyer, setSelectedLawyer] = useState(null);
 
   const pageMeta = {
     lawyer: {
@@ -67,10 +68,15 @@ export default function App() {
     );
   }
 
-  const navigate = (nextPage, caseId = null) => {
+  const navigate = (nextPage, payload = null) => {
     setPage(nextPage);
-    if (caseId !== null) {
-      setSelectedCaseId(caseId);
+    if (payload !== null) {
+      // Kalau payload berupa object, berarti ini data pengacara yang dipilih (dari marketplace)
+      if (typeof payload === 'object') {
+        setSelectedLawyer(payload);
+      } else {
+        setSelectedCaseId(payload);
+      }
     }
   };
 
@@ -105,9 +111,9 @@ export default function App() {
       case 'history':
         return <RiwayatKasus role={role} user={user} historyMode={true} onNavigate={navigate} />;
       case 'booking':
-        return <BookingFlow step="booking" user={user} onNavigate={navigate} />;
+        return <BookingFlow step="booking" user={user} onNavigate={navigate} selectedLawyer={selectedLawyer} />;
       case 'payment':
-        return <BookingFlow step="payment" user={user} onNavigate={navigate} />;
+        return <BookingFlow step="payment" user={user} onNavigate={navigate} selectedLawyer={selectedLawyer} />;
       case 'report':
         return <ReportDetail role={role} caseId={selectedCaseId} onNavigate={navigate} />;
       default:

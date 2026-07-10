@@ -7,6 +7,7 @@ import lawyerRoutes from "./routes/lawyerRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import caseRoutes from "./routes/caseRoutes.js";
 import clientRoutes from "./routes/clientRoutes.js";
+import consultationRoutes from "./routes/consultationRoutes.js";
 
 dotenv.config();
 
@@ -28,6 +29,7 @@ app.use("/api/lawyers", lawyerRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/cases", caseRoutes);
 app.use("/api/client", clientRoutes);
+app.use("/api/consultations", consultationRoutes);
 
 // test route
 app.get("/", (req, res) => {

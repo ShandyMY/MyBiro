@@ -263,7 +263,7 @@ export default function RiwayatKasus({ role, onNavigate, historyMode = false }) 
                     <span>KONSULTASI MULAI</span>
                     <strong>{lawyer.price || 'Rp 150.000'}</strong>
                   </div>
-                  <button className="lawyer-card__button" onClick={() => onNavigate('booking', lawyer.id)}>
+                  <button className="lawyer-card__button" onClick={() => onNavigate('booking', lawyer)}>
                     Lihat Profil
                   </button>
                 </div>
