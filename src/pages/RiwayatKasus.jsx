@@ -19,7 +19,7 @@ const statusColors = {
 
 const filters = ['Semua Tarif', 'Spesialis Sengketa Medis', 'Rating 4+', 'Tersedia Sekarang', 'Wilayah Jakarta'];
 
-function LawyerRiwayatKasus({ cases, activities, summary, onNavigate }) {
+function LawyerRiwayatKasus({ cases, activities, summary, onNavigate, role }) {
   return (
     <div className="page">
       <div className="page-title animate-in">
@@ -86,7 +86,7 @@ function LawyerRiwayatKasus({ cases, activities, summary, onNavigate }) {
               </div>
               <div>
                 {/* Menuju rute pratinjau lembar laporan */}
-                <button className="ghost-button small" onClick={() => onNavigate(c.role === 'lawyer' ? 'laporan' : 'report', c.id)}>
+                <button className="ghost-button small" onClick={() => onNavigate(role === 'lawyer' ? 'laporan' : 'report', c.id)}>
                   Lihat Detail
                 </button>
               </div>
@@ -203,6 +203,7 @@ export default function RiwayatKasus({ role, onNavigate, historyMode = false }) 
         activities={activities} 
         summary={summary} 
         onNavigate={onNavigate} 
+        role={role}
       />
     );
   }

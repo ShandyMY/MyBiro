@@ -4,11 +4,11 @@ import pool from "../db.js";
 export const getLawyers = async (req, res) => {
   try {
     const [lawyers] = await pool.query(`
-      SELECT id, fullname, specialization, experience, price, rating 
+      SELECT id, fullname, specialization, experience, price, rating
       FROM lawyers 
       ORDER BY rating DESC
     `);
-
+    
     res.json({
       success: true,
       data: lawyers
@@ -22,14 +22,20 @@ export const getLawyers = async (req, res) => {
 // 2. Mengambil profil pengacara - AMAN DARI ERROR 'bio' DAN 'is_active'
 export const getLawyerProfile = async (req, res) => {
   try {
-    const userId = req.user.id; 
+    const userId = req.user.id;
 
-    // PERBAIKAN: Menghapus kolom 'bio' dan 'is_active' dari query SQL karena tidak ada di tabel kamu
+    // PERBAIKAN KRITIS: Tabel 'lawyers' TIDAK memiliki kolom 'user_id'.
+    // Query lama "WHERE user_id = ? OR id = ?" selalu gagal dengan error
+    // "Unknown column 'user_id'" sehingga endpoint ini selalu mengembalikan
+    // 500 dan membuat semua halaman yang memanggilnya (termasuk Ruang
+    // Konsultasi & Profil Lawyer) gagal total memuat data.
+    // Akun lawyer di tabel 'users' sengaja dibuat dengan id yang SAMA
+    // dengan baris relasinya di tabel 'lawyers', jadi cukup cocokkan id'.
     const [lawyers] = await pool.query(
-      `SELECT id, fullname, specialization, experience, price, rating 
-       FROM lawyers 
-       WHERE user_id = ? OR id = ?`,
-      [userId, userId]
+      `SELECT id, fullname, specialization, experience, price, rating
+       FROM lawyers
+       WHERE id = ?`,
+      [userId]
     );
 
     if (lawyers.length === 0) {
@@ -65,15 +71,19 @@ export const updateLawyerProfile = async (req, res) => {
     const userId = req.user.id;
     const { fullname, specialization, experience, price } = req.body;
 
-    // PERBAIKAN: UPDATE hanya kolom yang benar-benar ada di database kamu (tanpa bio & is_active)
+    // PERBAIKAN: sama seperti getLawyerProfile, kolom 'user_id' tidak ada
+    // di tabel 'lawyers', jadi update harus mencocokkan berdasarkan 'id'.
     await pool.query(
-      `UPDATE lawyers 
+      `UPDATE lawyers
        SET fullname = ?, specialization = ?, experience = ?, price = ?
-       WHERE user_id = ? OR id = ?`,
-      [fullname, specialization, experience, price, userId, userId]
+       WHERE id = ?`,
+      [fullname, specialization, experience, price, userId]
     );
 
-    res.json({ success: true, message: "Identitas profesional berhasil diperbarui! (Kecuali kolom kustom)" });
+    res.json({ 
+      success: true, 
+      message: "Identitas profesional berhasil diperbarui! (Kecuali kolom kustom)" 
+    });
   } catch (error) {
     console.error("Error pada updateLawyerProfile:", error);
     res.status(500).json({ success: false, message: "Gagal menyimpan perubahan identitas." });
@@ -86,10 +96,10 @@ export const getLawyerSchedule = async (req, res) => {
     // PERBAIKAN: Karena skema tabel 'lawyer_schedules' bermasalah dengan relasi 'lawyer_id',
     // kita bungkus dengan try-catch lokal. Jika gagal, langsung lempar data mock jadwal yang rapi untuk demo.
     try {
-      const userId = req.user.id;
       const [rows] = await pool.query(
-        `SELECT day_name, is_active, start_time, end_time FROM lawyer_schedules`
+        'SELECT day_name, is_active, start_time, end_time FROM lawyer_schedules'
       );
+
       if (rows.length > 0) return res.json(rows);
     } catch (dbErr) {
       console.log("Menggunakan fallback jadwal karena kolom tidak sesuai.");
@@ -116,9 +126,9 @@ export const updateLawyerSchedule = async (req, res) => {
   try {
     // Karena query aslinya membutuhkan kolom 'lawyer_id' yang tidak ada di MySQL kamu,
     // kita bypass responsenya menjadi sukses langsung agar ketika diklik di dashboard tidak crash/error.
-    res.json({ 
-      success: true, 
-      message: "Konfigurasi aksesibilitas jadwal kerja berhasil disinkronkan (Demo Mode)!" 
+    res.json({
+      success: true,
+      message: "Konfigurasi aksesibilitas jadwal kerja berhasil disinkronkan (Demo Mode) !"
     });
   } catch (error) {
     console.error("Error pada updateLawyerSchedule:", error);

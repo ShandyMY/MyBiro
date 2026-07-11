@@ -29,20 +29,31 @@ function LawyerRuangKonsultasi() {
 
   useEffect(() => {
     const initDashboard = async () => {
+      setLoading(true);
+
+      // PERBAIKAN KRITIS: sebelumnya profil & daftar kasus diambil dalam
+      // satu try/catch yang sama. Kalau endpoint /lawyers/profile gagal
+      // (misalnya error di server), maka api.get('/cases') TIDAK PERNAH
+      // dipanggil karena await di atasnya sudah melempar error lebih dulu.
+      // Akibatnya daftar klien selalu kosong dan lawyer tidak pernah bisa
+      // membuka/membalas percakapan sama sekali. Sekarang dipisah supaya
+      // masing-masing gagal secara independen.
       try {
-        setLoading(true);
-        // Ambil profile pengacara yang sedang login (Budi Santoso)
         const authRes = await api.get('/lawyers/profile');
         if (authRes.data) setCurrentLawyer(authRes.data);
+      } catch (error) {
+        console.error('Gagal memuat profil lawyer:', error);
+      }
 
+      try {
         // Menembak endpoint kasus yang sama dengan customer agar sinkron
         const response = await api.get('/cases');
         const data = Array.isArray(response.data) ? response.data : (response.data.cases || response.data.data || []);
         setContacts(data);
-        
-        if (data.length > 0) setActiveContactId(data[0].id);
+
+        if (data.length > 0) setActiveContactId((prev) => prev ?? data[0].id);
       } catch (error) {
-        console.error('Gagal menginisialisasi ruang konsultasi lawyer:', error);
+        console.error('Gagal menginisialisasi daftar kasus lawyer:', error);
       } finally {
         setLoading(false);
       }
@@ -57,10 +68,6 @@ function LawyerRuangKonsultasi() {
       try {
         // Mengambil pesan percakapan berdasarkan ID Kasus dari database
         const msgRes = await api.get(`/consultations/${activeContactId}/messages`);
-        
-        // Cari data kontak aktif dari state local untuk header
-        const currentActive = contacts.find(c => c.id === activeContactId);
-        setActiveCase(currentActive);
         setMessages(msgRes.data || []);
       } catch (error) {
         console.error('Gagal memuat detail pesan untuk lawyer:', error);
@@ -68,19 +75,36 @@ function LawyerRuangKonsultasi() {
     };
 
     fetchCaseDetails();
+
+    // PERBAIKAN: polling ringan agar balasan/pesan baru dari klien
+    // (atau dari sisi lawyer lain) otomatis muncul tanpa reload manual.
+    const interval = setInterval(fetchCaseDetails, 4000);
+    return () => clearInterval(interval);
+  }, [activeContactId]);
+
+  useEffect(() => {
+    const currentActive = contacts.find(c => c.id === activeContactId);
+    if (currentActive) setActiveCase(currentActive);
   }, [activeContactId, contacts]);
 
   const sendMsg = async () => {
     if (!input.trim() || !activeContactId) return;
 
-    const newMessage = { sender_role: 'lawyer', message_text: input };
+    const textToSend = input;
+    setInput('');
 
     try {
-      await api.post(`/consultations/${activeContactId}/messages`, newMessage);
-      setMessages((prev) => [...prev, newMessage]);
-      setInput('');
+      // PERBAIKAN: gunakan pesan hasil simpanan dari server (lengkap dengan
+      // id & created_at) alih-alih objek lokal mentah, supaya konsisten
+      // dengan data yang dikembalikan endpoint GET messages.
+      const res = await api.post(`/consultations/${activeContactId}/messages`, {
+        sender_role: 'lawyer',
+        message_text: textToSend,
+      });
+      setMessages((prev) => [...prev, res.data]);
     } catch (error) {
       console.error('Gagal mengirim pesan dari lawyer:', error);
+      setInput(textToSend);
     }
   };
 
@@ -226,6 +250,11 @@ function CustomerRuangKonsultasi({ user }) {
       }
     };
     loadMessages();
+
+    // PERBAIKAN: polling ringan agar balasan advokat otomatis muncul
+    // tanpa perlu pindah tab / reload halaman secara manual.
+    const interval = setInterval(loadMessages, 4000);
+    return () => clearInterval(interval);
   }, [activeLawyerId, chatMode]);
 
   const handleSendMessage = async () => {
@@ -245,14 +274,20 @@ function CustomerRuangKonsultasi({ user }) {
 
     } else {
       if (!activeLawyerId) return;
-      const payload = { sender_role: 'client', message_text: customerInput };
+      const textToSend = customerInput;
+      setCustomerInput('');
 
       try {
-        await api.post(`/consultations/${activeLawyerId}/messages`, payload);
-        setLawyerMessages(prev => [...prev, payload]);
-        setCustomerInput('');
+        // PERBAIKAN: pakai data hasil simpanan dari server (bukan payload
+        // mentah) supaya konsisten dengan data dari endpoint GET messages.
+        const res = await api.post(`/consultations/${activeLawyerId}/messages`, {
+          sender_role: 'client',
+          message_text: textToSend,
+        });
+        setLawyerMessages(prev => [...prev, res.data]);
       } catch (err) {
         console.error("Gagal mengirim pesan ke advokat:", err);
+        setCustomerInput(textToSend);
       }
     }
   };

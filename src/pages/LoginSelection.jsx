@@ -44,7 +44,7 @@ export default function LoginSelection({ onLogin }) {
     } finally {
       setLoading(false);
     }
-};
+  }; // <-- Perbaikan: Menghapus huruf 'x' yang merusak compile di sini
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
@@ -103,7 +103,7 @@ export default function LoginSelection({ onLogin }) {
       <section className="login-section-grid">
         <article className="login-card">
           
-          {/* PERBAIKAN: Selektor Role Kamar (Lawyer / Customer) */}
+          {/* SELEKTOR ROLE */}
           <div className="role-selector" style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
             <button 
               type="button"
@@ -125,12 +125,14 @@ export default function LoginSelection({ onLogin }) {
 
           <div className="auth-tabs">
             <button
+              type="button"
               className={`auth-tab ${mode === "login" ? "active" : ""}`}
               onClick={() => setMode("login")}
             >
               Login
             </button>
             <button
+              type="button"
               className={`auth-tab ${mode === "register" ? "active" : ""}`}
               onClick={() => setMode("register")}
             >

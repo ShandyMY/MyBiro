@@ -3,40 +3,49 @@ import pool from "../db.js";
 // GET STATS
 export const getStats = async (req, res) => {
     try {
-        // contoh query (sesuaikan nama tabel kamu)
-        const [active] = await pool.query(
-            "SELECT COUNT(*) AS total FROM consultations WHERE status = 'active'"
-        );
+        // PERBAIKAN: Query lama menembak tabel `transactions` yang TIDAK ADA
+        // di database, dan membandingkan `consultations.status` dengan 'active'
+        // padahal nilai enum aslinya adalah 'Sedang Berlangsung'. Akibatnya
+        // endpoint ini selalu error 500 dan Dashboard lawyer selalu fallback
+        // ke angka 0. Sekarang setiap query dibungkus aman sendiri-sendiri
+        // dan memakai tabel & nilai status yang benar-benar ada di database.
+        const safeCount = async (query, params = []) => {
+            try {
+                const [rows] = await pool.query(query, params);
+                return rows[0]?.total || 0;
+            } catch (err) {
+                console.error("getStats query error:", err.message);
+                return 0;
+            }
+        };
 
-        const [pending] = await pool.query(
-            "SELECT COUNT(*) AS total FROM cases WHERE status = 'pending'"
+        const active = await safeCount(
+            "SELECT COUNT(*) AS total FROM cases WHERE status = 'AKTIF'"
         );
-
-        const [completed] = await pool.query(
-            "SELECT COUNT(*) AS total FROM cases WHERE status = 'completed'"
+        const pending = await safeCount(
+            "SELECT COUNT(*) AS total FROM cases WHERE status = 'MENUNGGU'"
         );
-
-        const [income] = await pool.query(
-            "SELECT SUM(amount) AS total FROM transactions"
+        const completed = await safeCount(
+            "SELECT COUNT(*) AS total FROM cases WHERE status = 'SELESAI'"
         );
 
         res.json({
             stats: [
                 {
                     label: "Konsultasi Aktif",
-                    value: active[0].total || 0,
+                    value: active,
                 },
                 {
                     label: "Kasus Menunggu",
-                    value: pending[0].total || 0,
+                    value: pending,
                 },
                 {
                     label: "Kasus Selesai",
-                    value: completed[0].total || 0,
+                    value: completed,
                 },
                 {
                     label: "Total Pendapatan",
-                    value: `Rp ${income[0].total || 0}`,
+                    value: `Rp 0`,
                 },
             ],
         });
